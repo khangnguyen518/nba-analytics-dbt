@@ -4,11 +4,16 @@ This dbt project transforms raw NBA data loaded into BigQuery by the Python load
 
 **Data flow**: NBA Stats API → Python loaders (`nba/`) → `nba-analytics-499420.nba_raw` → staging views → intermediate tables → mart tables
 
+**Related documentation** (Python loader repo):
+
+- Loader documentation and setup: [`nba/README.md`](https://github.com/khangnguyen518/nba-loaders/blob/main/README.md)
+- Adding a new loader: [`nba/docs/adding-a-loader.md`](https://github.com/khangnguyen518/nba-loaders/blob/main/docs/adding-a-loader.md)
+
 ---
 
 ## Prerequisites
 
-- **Python loaders running**: the `nba/` repo must have already populated `nba_raw` tables in BigQuery. See [`nba/README.md`](../../nba/README.md).
+- **Python loaders running**: the [`nba-loaders`](https://github.com/khangnguyen518/nba-loaders) repo must have already populated `nba_raw` tables in BigQuery. See [`nba/README.md`](https://github.com/khangnguyen518/nba-loaders/blob/main/README.md).
 - **dbt profile configured**: `~/.dbt/profiles.yml` must contain a `nba_analytics` profile pointing at the `nba-analytics-499420` BigQuery project with a valid service account key.
 - **BigQuery access**: your service account needs `roles/bigquery.dataEditor` on the project and read access to `nba_raw`.
 - **dbt version**: dbt-bigquery 1.x (check `dbt_project.yml` for the exact version pin).
@@ -168,5 +173,5 @@ dbt run --select int_player_game_advanced --full-refresh
 
 ## References
 
-- **Loader documentation and setup**: [`nba/README.md`](../../nba/README.md)
-- **Adding a new loader**: [`nba/docs/adding-a-loader.md`](../../nba/docs/adding-a-loader.md)
+- **Loader documentation and setup**: [`nba/README.md`](https://github.com/khangnguyen518/nba-loaders/blob/main/README.md)
+- **Adding a new loader**: [`nba/docs/adding-a-loader.md`](https://github.com/khangnguyen518/nba-loaders/blob/main/docs/adding-a-loader.md)
