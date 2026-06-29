@@ -1,0 +1,327 @@
+version: 2
+
+sources:
+  - name: nba_raw
+    description: Raw NBA data written directly to BigQuery by the Python loaders.
+    database: nba-analytics-499420
+    schema: nba_raw
+    tables:
+      - name: raw_players
+        description: All NBA players — active and historical — from the NBA API.
+        columns:
+          - name: id
+            description: Unique player identifier.
+            tests:
+              - unique
+              - not_null
+          - name: first_name
+            description: Player's first name.
+          - name: last_name
+            description: Player's last name.
+          - name: full_name
+            description: Player's full name (first + last).
+          - name: is_active
+            description: Whether the player is currently active.
+          - name: loaded_at
+            description: Timestamp when the row was written to BigQuery.
+
+      - name: raw_teams
+        description: All 30 NBA teams.
+        columns:
+          - name: id
+            description: Unique team identifier.
+            tests:
+              - unique
+              - not_null
+          - name: full_name
+            description: Full team name (e.g. 'Boston Celtics').
+          - name: abbreviation
+            description: Three-letter team abbreviation (e.g. 'BOS').
+          - name: nickname
+            description: Team nickname (e.g. 'Celtics').
+          - name: city
+            description: Team city.
+          - name: state
+            description: Team state.
+          - name: year_founded
+            description: Year the franchise was founded.
+          - name: loaded_at
+            description: Timestamp when the row was written to BigQuery.
+
+      - name: raw_player_common_info
+        description: Biographical and roster information per player from the NBA API.
+        columns:
+          - name: PERSON_ID
+            description: Unique player identifier.
+            tests:
+              - unique
+              - not_null
+          - name: FIRST_NAME
+            description: Player's first name.
+          - name: LAST_NAME
+            description: Player's last name.
+          - name: DISPLAY_FIRST_LAST
+            description: Player name in 'First Last' format.
+          - name: DISPLAY_FI_LAST
+            description: Player name in 'F. Last' format.
+          - name: DISPLAY_LAST_COMMA_FIRST
+            description: Player name in 'Last, First' format.
+          - name: PLAYERCODE
+            description: URL-friendly player identifier.
+          - name: BIRTHDATE
+            description: Player's birth date — stored as a string from the API (e.g. '1984-12-30T00:00:00').
+          - name: SCHOOL
+            description: College or university attended.
+          - name: COUNTRY
+            description: Player's country of origin.
+          - name: LAST_AFFILIATION
+            description: Last school or country affiliation.
+          - name: HEIGHT
+            description: Player height as a string (e.g. '6-2').
+          - name: WEIGHT
+            description: Player weight in pounds.
+          - name: POSITION
+            description: Player position (Guard, Forward, Center, etc.).
+          - name: JERSEY
+            description: Jersey number.
+          - name: ROSTERSTATUS
+            description: Current roster status (Active/Inactive).
+          - name: TEAM_ID
+            description: Current team identifier.
+          - name: TEAM_NAME
+            description: Current team name.
+          - name: TEAM_ABBREVIATION
+            description: Current team abbreviation.
+          - name: TEAM_CODE
+            description: Current team code.
+          - name: TEAM_CITY
+            description: Current team city.
+          - name: FROM_YEAR
+            description: First year in the NBA.
+          - name: TO_YEAR
+            description: Last year in the NBA.
+          - name: DRAFT_YEAR
+            description: Year drafted.
+          - name: DRAFT_ROUND
+            description: Draft round number.
+          - name: DRAFT_NUMBER
+            description: Draft pick number.
+          - name: SEASON_EXP
+            description: Years of NBA experience.
+          - name: GAMES_PLAYED_FLAG
+            description: Whether the player has played games.
+          - name: GAMES_PLAYED_CURRENT_SEASON_FLAG
+            description: Whether the player has played this season.
+          - name: NBA_FLAG
+            description: Whether the player played in the NBA.
+          - name: DLEAGUE_FLAG
+            description: Whether the player played in the G-League.
+          - name: GREATEST_75_FLAG
+            description: Whether the player is on the NBA 75th anniversary team.
+          - name: PLAYER_SLUG
+            description: URL-friendly player slug.
+          - name: loaded_at
+            description: Timestamp when the row was written to BigQuery.
+
+      - name: raw_player_career_stats
+        description: Season-by-season career totals per player per team.
+        columns:
+          - name: PLAYER_ID
+            description: Player identifier.
+            tests:
+              - not_null
+          - name: SEASON_ID
+            description: Season identifier stored as a string (e.g. '2024-25').
+            tests:
+              - not_null
+          - name: LEAGUE_ID
+            description: League identifier.
+          - name: TEAM_ID
+            description: Team identifier for that season.
+          - name: TEAM_ABBREVIATION
+            description: Three-letter team abbreviation.
+          - name: PLAYER_AGE
+            description: Player's age during the season.
+          - name: GP
+            description: Games played.
+          - name: GS
+            description: Games started.
+          - name: MIN
+            description: Total minutes played.
+          - name: FGM
+            description: Field goals made.
+          - name: FGA
+            description: Field goals attempted.
+          - name: FG_PCT
+            description: Field goal percentage.
+          - name: FG3M
+            description: Three-pointers made.
+          - name: FG3A
+            description: Three-pointers attempted.
+          - name: FG3_PCT
+            description: Three-point percentage.
+          - name: FTM
+            description: Free throws made.
+          - name: FTA
+            description: Free throws attempted.
+          - name: FT_PCT
+            description: Free throw percentage.
+          - name: OREB
+            description: Offensive rebounds.
+          - name: DREB
+            description: Defensive rebounds.
+          - name: REB
+            description: Total rebounds.
+          - name: AST
+            description: Assists.
+          - name: STL
+            description: Steals.
+          - name: BLK
+            description: Blocks.
+          - name: TOV
+            description: Turnovers.
+          - name: PF
+            description: Personal fouls.
+          - name: PTS
+            description: Total points.
+          - name: loaded_at
+            description: Timestamp when the row was written to BigQuery.
+
+      - name: raw_player_game_logs
+        description: Game-by-game player box scores for all seasons.
+        config:
+          loaded_at_field: loaded_at
+          freshness:
+            warn_after: {count: 36, period: hour}
+            error_after: {count: 72, period: hour}
+        columns:
+          - name: Player_ID
+            description: Player identifier.
+            tests:
+              - not_null
+          - name: Game_ID
+            description: Unique game identifier — stored as STRING with leading zeros (e.g. '0022401185').
+            tests:
+              - not_null
+          - name: SEASON_ID
+            description: Season identifier stored as a string (e.g. '2024-25').
+            tests:
+              - not_null
+          - name: season_type
+            description: Regular Season or Playoffs.
+          - name: GAME_DATE
+            description: Date of the game as a string (e.g. 'Dec 15, 1983').
+          - name: MATCHUP
+            description: Matchup string (e.g. 'LAL @ PHX').
+          - name: WL
+            description: Win/Loss indicator.
+          - name: MIN
+            description: Minutes played.
+          - name: FGM
+            description: Field goals made.
+          - name: FGA
+            description: Field goals attempted.
+          - name: FG_PCT
+            description: Field goal percentage.
+          - name: FG3M
+            description: Three-pointers made.
+          - name: FG3A
+            description: Three-pointers attempted.
+          - name: FG3_PCT
+            description: Three-point percentage.
+          - name: FTM
+            description: Free throws made.
+          - name: FTA
+            description: Free throws attempted.
+          - name: FT_PCT
+            description: Free throw percentage.
+          - name: OREB
+            description: Offensive rebounds.
+          - name: DREB
+            description: Defensive rebounds.
+          - name: REB
+            description: Total rebounds.
+          - name: AST
+            description: Assists.
+          - name: STL
+            description: Steals.
+          - name: BLK
+            description: Blocks.
+          - name: TOV
+            description: Turnovers.
+          - name: PF
+            description: Personal fouls.
+          - name: PTS
+            description: Points scored.
+          - name: PLUS_MINUS
+            description: Plus/minus rating.
+          - name: VIDEO_AVAILABLE
+            description: Whether video is available for this game.
+          - name: loaded_at
+            description: Timestamp when the row was written to BigQuery.
+
+      - name: raw_team_game_logs
+        description: Team game-by-game box scores for all seasons.
+        columns:
+          - name: Game_ID
+            description: Game identifier — not unique alone since each game has two rows (one per team).
+            tests:
+              - not_null
+          - name: SEASON_ID
+            description: Season identifier.
+          - name: Team_ID
+            description: Team identifier.
+            tests:
+              - not_null
+          - name: GAME_DATE
+            description: Date of the game.
+          - name: MATCHUP
+            description: Matchup string (e.g. 'ATL @ BOS').
+          - name: WL
+            description: Win/Loss indicator.
+          - name: W
+            description: Team wins on the season at time of game.
+          - name: L
+            description: Team losses on the season at time of game.
+          - name: W_PCT
+            description: Team win percentage at time of game.
+          - name: MIN
+            description: Minutes played (typically 240 for a standard game).
+          - name: FGM
+            description: Field goals made.
+          - name: FGA
+            description: Field goals attempted.
+          - name: FG_PCT
+            description: Field goal percentage.
+          - name: FG3M
+            description: Three-pointers made.
+          - name: FG3A
+            description: Three-pointers attempted.
+          - name: FG3_PCT
+            description: Three-point percentage.
+          - name: FTM
+            description: Free throws made.
+          - name: FTA
+            description: Free throws attempted.
+          - name: FT_PCT
+            description: Free throw percentage.
+          - name: OREB
+            description: Offensive rebounds.
+          - name: DREB
+            description: Defensive rebounds.
+          - name: REB
+            description: Total rebounds.
+          - name: AST
+            description: Assists.
+          - name: STL
+            description: Steals.
+          - name: BLK
+            description: Blocks.
+          - name: TOV
+            description: Turnovers.
+          - name: PF
+            description: Personal fouls.
+          - name: PTS
+            description: Points scored.
+          - name: loaded_at
+            description: Timestamp when the row was written to BigQuery.

@@ -1,0 +1,324 @@
+version: 2
+
+models:
+  - name: stg_players
+    description: cleaned player biographical data with proper types
+    columns:
+      - name: player_id
+        description: unique player identifier
+        tests:
+          - unique
+          - not_null
+      - name: player_name
+        description: player's full name
+        tests:
+          - not_null
+      - name: first_name
+        description: player's first name
+      - name: last_name
+        description: player's last name
+      - name: is_active
+        description: boolean flag indicating if player is currently active
+
+  - name: stg_teams
+    description: cleaned nba team reference data
+    columns:
+      - name: team_id
+        description: unique team identifier
+        tests:
+          - unique
+          - not_null
+      - name: team_name
+        description: full team name (e.g. 'Boston Celtics')
+        tests:
+          - not_null
+      - name: team_abbreviation
+        description: three-letter team code
+        tests:
+          - not_null
+      - name: team_nickname
+        description: team nickname (e.g. 'Celtics')
+      - name: city
+        description: city where the team is located
+      - name: state
+        description: state where the team is located
+      - name: year_founded
+        description: year the franchise was founded
+
+  - name: stg_player_game_logs
+    description: >
+      cleaned and standardized player game-level box scores.
+      derives game_location (home/away) from matchup string.
+      casts all nba api types to proper bigquery types.
+    columns:
+      - name: game_id
+        description: unique game identifier
+        tests:
+          - not_null
+      - name: player_id
+        description: player identifier
+        tests:
+          - not_null
+      - name: game_date
+        description: date the game was played
+        tests:
+          - not_null
+      - name: season_id
+        description: season identifier (e.g. '2023-24')
+      - name: matchup
+        description: matchup string from the nba api (e.g. 'LAL @ PHX' or 'LAL vs. PHX')
+      - name: win_loss
+        description: raw win/loss indicator from the api ('W' or 'L')
+      - name: game_location
+        description: home or away derived from matchup string
+      - name: is_win
+        description: boolean win/loss flag
+      - name: minutes_played
+        description: minutes played as float64
+      - name: points
+        description: points scored
+        tests:
+          - not_null
+      - name: field_goals_made
+        description: field goals made
+      - name: field_goals_attempted
+        description: field goals attempted
+      - name: field_goal_percentage
+        description: field goal percentage (fgm / fga)
+      - name: three_pointers_made
+        description: three-point field goals made
+      - name: three_pointers_attempted
+        description: three-point field goals attempted
+      - name: three_point_percentage
+        description: three-point field goal percentage (fg3m / fg3a)
+      - name: free_throws_made
+        description: free throws made
+      - name: free_throws_attempted
+        description: free throws attempted
+      - name: free_throw_percentage
+        description: free throw percentage (ftm / fta)
+      - name: offensive_rebounds
+        description: offensive rebounds
+      - name: defensive_rebounds
+        description: defensive rebounds
+      - name: total_rebounds
+        description: total rebounds (offensive + defensive)
+      - name: assists
+        description: assists
+      - name: steals
+        description: steals
+      - name: blocks
+        description: blocks
+      - name: turnovers
+        description: turnovers
+      - name: personal_fouls
+        description: personal fouls
+      - name: plus_minus
+        description: plus/minus rating for this game
+      - name: video_available
+        description: boolean flag indicating whether nba video is available for this game
+      - name: loaded_at
+        description: utc timestamp when the row was written to bigquery by the python loader
+
+  - name: stg_team_game_logs
+    description: >
+      cleaned and standardized team game-level box scores.
+      each game has two rows — one per team.
+      casts all nba api uppercase columns to snake_case with proper bigquery types.
+    columns:
+      - name: game_id
+        description: game identifier — not unique alone; composite key is game_id + team_id
+        tests:
+          - not_null
+      - name: team_id
+        description: team identifier
+        tests:
+          - not_null
+      - name: game_date
+        description: date of the game as a string
+      - name: matchup
+        description: matchup string (e.g. 'ATL @ BOS')
+      - name: win_loss
+        description: win/loss indicator ('W' or 'L')
+      - name: minutes_played
+        description: total minutes played (typically 240.0 for a standard game)
+      - name: field_goals_made
+        description: team field goals made
+      - name: field_goals_attempted
+        description: team field goals attempted
+      - name: field_goal_percentage
+        description: team field goal percentage
+      - name: three_pointers_made
+        description: team three-pointers made
+      - name: three_pointers_attempted
+        description: team three-pointers attempted
+      - name: three_point_percentage
+        description: team three-point percentage
+      - name: free_throws_made
+        description: team free throws made
+      - name: free_throws_attempted
+        description: team free throws attempted
+      - name: free_throw_percentage
+        description: team free throw percentage
+      - name: offensive_rebounds
+        description: team offensive rebounds
+      - name: defensive_rebounds
+        description: team defensive rebounds
+      - name: total_rebounds
+        description: team total rebounds
+      - name: assists
+        description: team assists
+      - name: steals
+        description: team steals
+      - name: blocks
+        description: team blocks
+      - name: turnovers
+        description: team turnovers
+      - name: personal_fouls
+        description: team personal fouls
+      - name: points
+        description: team points scored
+      - name: loaded_at
+        description: utc timestamp when the row was written to bigquery by the python loader
+
+  - name: stg_player_career_stats
+    description: >
+      cleaned season-by-season career totals per player per team.
+      renames nba api uppercase columns to snake_case and recasts to proper bigquery types.
+      grain: one row per player per season (upsert key: player_id + season_id).
+    columns:
+      - name: player_id
+        description: player identifier
+        tests:
+          - not_null
+      - name: season_id
+        description: season identifier (e.g. '2024-25')
+        tests:
+          - not_null
+      - name: league_id
+        description: league identifier
+      - name: team_id
+        description: team identifier for that season
+      - name: team_abbreviation
+        description: three-letter team abbreviation for that season
+      - name: player_age
+        description: player's age during the season (float64)
+      - name: games_played
+        description: games played in the season
+      - name: games_started
+        description: games started in the season
+      - name: minutes_played
+        description: total minutes played in the season
+      - name: field_goals_made
+        description: field goals made in the season
+      - name: field_goals_attempted
+        description: field goals attempted in the season
+      - name: field_goal_percentage
+        description: season field goal percentage
+      - name: three_pointers_made
+        description: three-pointers made in the season
+      - name: three_pointers_attempted
+        description: three-pointers attempted in the season
+      - name: three_point_percentage
+        description: season three-point percentage
+      - name: free_throws_made
+        description: free throws made in the season
+      - name: free_throws_attempted
+        description: free throws attempted in the season
+      - name: free_throw_percentage
+        description: season free throw percentage
+      - name: offensive_rebounds
+        description: offensive rebounds in the season
+      - name: defensive_rebounds
+        description: defensive rebounds in the season
+      - name: total_rebounds
+        description: total rebounds in the season
+      - name: assists
+        description: assists in the season
+      - name: steals
+        description: steals in the season
+      - name: blocks
+        description: blocks in the season
+      - name: turnovers
+        description: turnovers in the season
+      - name: personal_fouls
+        description: personal fouls in the season
+      - name: points
+        description: total points in the season
+      - name: loaded_at
+        description: utc timestamp when the row was written to bigquery by the python loader
+
+  - name: stg_player_common_info
+    description: >
+      cleaned biographical and roster data per player from the nba commonplayerinfo endpoint.
+      renames nba api uppercase columns to snake_case. includes birth date (parsed from iso string),
+      physical attributes, current team, draft info, career year range, and flags.
+      grain: one row per player (truncate daily).
+    columns:
+      - name: player_id
+        description: unique player identifier (from raw person_id)
+        tests:
+          - unique
+          - not_null
+      - name: first_name
+        description: player's first name
+      - name: last_name
+        description: player's last name
+      - name: player_name
+        description: player name in 'First Last' format
+      - name: player_name_abbrev
+        description: player name in abbreviated 'F. Last' format
+      - name: player_code
+        description: url-friendly player identifier
+      - name: player_slug
+        description: url-friendly player slug
+      - name: birth_date
+        description: player's date of birth (parsed from iso string to date)
+      - name: country
+        description: player's country of origin
+      - name: height
+        description: player height as a string (e.g. '6-2')
+      - name: weight_lbs
+        description: player weight in pounds
+      - name: position
+        description: player position (Guard, Forward, Center, etc.)
+      - name: jersey_number
+        description: current jersey number
+      - name: team_id
+        description: current team identifier
+      - name: team_name
+        description: current team name
+      - name: team_abbreviation
+        description: current team abbreviation
+      - name: team_code
+        description: current team code
+      - name: team_city
+        description: current team city
+      - name: from_year
+        description: first year in the nba
+      - name: to_year
+        description: last year in the nba
+      - name: college
+        description: college or university attended (from school field)
+      - name: last_affiliation
+        description: last school or country affiliation before nba
+      - name: roster_status
+        description: current roster status (Active/Inactive)
+      - name: seasons_experience
+        description: years of nba experience
+      - name: draft_year
+        description: year drafted (string; 'Undrafted' if undrafted)
+      - name: draft_round
+        description: draft round number (string; null if undrafted)
+      - name: draft_pick
+        description: draft pick number (string; null if undrafted)
+      - name: played_in_nba
+        description: boolean flag — whether the player has played in the nba
+      - name: played_in_gleague
+        description: boolean flag — whether the player has played in the g-league
+      - name: is_greatest_75
+        description: boolean flag — whether the player is on the nba 75th anniversary team
+      - name: has_game_stats
+        description: boolean flag — whether the player has recorded game stats
+      - name: loaded_at
+        description: utc timestamp when the row was written to bigquery by the python loader

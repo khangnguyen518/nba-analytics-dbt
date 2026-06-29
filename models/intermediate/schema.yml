@@ -1,0 +1,145 @@
+version: 2
+
+models:
+  - name: int_player_game_advanced
+    description: >
+      core model: game-level advanced metrics.
+      
+      this is the single source of truth for all player analytics.
+      all downstream models (season rollups, rolling averages, splits)
+      derive from this model — never from raw game logs directly.
+      
+      incremental strategy: only processes new games since last run.
+      
+      metrics calculated per game:
+        - true shooting % (ts%)
+        - effective fg% (efg%)
+        - shot profile (3pa rate, ft rate, 2pt splits)
+        - points distribution (% from 3pt, 2pt, ft)
+        - per-36 minute stats
+        - assist-to-turnover ratio
+        - john hollinger game score
+        - efficiency flags (is_30_point_game, is_efficient_game, etc.)
+    columns:
+      - name: player_game_key
+        description: surrogate key - concat(player_id, game_id)
+        tests:
+          - unique
+          - not_null
+      - name: player_id
+        description: player identifier
+        tests:
+          - not_null
+      - name: game_id
+        description: game identifier
+        tests:
+          - not_null
+      - name: game_date
+        description: date game was played
+        tests:
+          - not_null
+      - name: true_shooting_pct
+        description: ts% = pts / (2 * (fga + 0.44 * fta))
+      - name: effective_fg_pct
+        description: efg% = (fgm + 0.5 * 3pm) / fga
+      - name: game_score
+        description: hollinger game score - overall single-game impact
+      - name: pts_per_36
+        description: points per 36 minutes (normalized)
+      - name: is_efficient_game
+        description: flag for games with ts% >= 60% on 10+ fga
+
+  - name: int_player_season_stats
+    description: >
+      season-level rollup aggregated from int_player_game_advanced.
+      
+      key difference: metrics like ts% and efg% are calculated from 
+      season totals (not averaged from game-level) to properly weight 
+      high-volume games. consistency metrics (stddev, pct_30_point_games) 
+      are only possible because we retained game-level data before aggregating.
+    columns:
+      - name: player_id
+        description: player identifier
+        tests:
+          - not_null
+      - name: season_id
+        description: season identifier
+        tests:
+          - not_null
+      - name: games_played
+        description: games played in season
+        tests:
+          - not_null
+      - name: season_true_shooting_pct
+        description: season ts% calculated from season totals
+      - name: points_stddev
+        description: standard deviation of game-by-game scoring
+      - name: pct_efficient_games
+        description: share of games where ts% >= 60% on 10+ fga
+    tests:
+      - unique:
+          column_name: "concat(cast(player_id as string), '-', season_id)"
+
+  - name: int_player_rolling_stats
+    description: >
+      per-game rolling averages of advanced metrics.
+      
+      because this model rolls over int_player_game_advanced,
+      rolling windows include ts%, efg%, and game score —
+      not just points and rebounds.
+      
+      includes hot/cold detection: l5 vs season-to-date comparison.
+      incremental materialization matches int_player_game_advanced.
+    columns:
+      - name: player_game_key
+        description: surrogate key
+        tests:
+          - unique
+          - not_null
+      - name: player_id
+        description: player identifier
+        tests:
+          - not_null
+      - name: game_date
+        description: game date
+        tests:
+          - not_null
+      - name: l5_avg_points
+        description: rolling average points over last 5 games
+      - name: l10_avg_true_shooting_pct
+        description: rolling average ts% over last 10 games
+      - name: l5_points_vs_season_avg
+        description: l5 ppg minus season-to-date ppg (positive = hot streak)
+      - name: l5_ts_pct_vs_season_avg
+        description: l5 ts% minus season-to-date ts% (positive = heating up)
+
+  - name: int_player_situational_splits
+    description: >
+      home/away and win/loss performance splits aggregated from
+      int_player_game_advanced.
+      
+      because game-level advanced metrics exist, each split includes
+      ts%, efg%, game score, and plus/minus — not just raw stats.
+      includes differentials for each split (home minus away, wins minus losses).
+    columns:
+      - name: player_id
+        description: player identifier
+        tests:
+          - not_null
+      - name: season_id
+        description: season identifier
+        tests:
+          - not_null
+      - name: home_ts_pct
+        description: true shooting % in home games
+      - name: away_ts_pct
+        description: true shooting % in away games
+      - name: home_away_ts_pct_diff
+        description: home ts% minus away ts% (positive = more efficient at home)
+      - name: ts_pct_in_wins
+        description: true shooting % in games team won
+      - name: ts_pct_in_losses
+        description: true shooting % in games team lost
+    tests:
+      - unique:
+          column_name: "concat(cast(player_id as string), '-', season_id)"

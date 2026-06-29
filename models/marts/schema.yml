@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: mart_player_season_summary
+    description: >
+      Consolidated season-level player mart. One row per player ×
+      season × season_type. Primary source for KPI scorecards,
+      leaderboards, scatter plots, and splits cards in Looker.
+      Carries traditional stats, advanced metrics, home/away
+      splits, win/loss splits, L5/L10 rolling form, and a
+      Hot/Cold label.
+    columns:
+      - name: player_id
+        tests:
+          - not_null
+      - name: player_name
+        tests:
+          - not_null
+      - name: season_id
+        tests:
+          - not_null
+      - name: season_type
+        description: Regular Season or Playoffs
+        tests:
+          - not_null
+      - name: season_year
+        description: Integer year for partition pruning
+        tests:
+          - not_null
+      - name: position
+        description: Roster position (PG/SG/SF/PF/C)
+      - name: team_abbreviation
+        description: Primary team for this player × season × season_type
+      - name: games_played
+      - name: avg_points
+      - name: season_true_shooting_pct
+        description: "TS% = PTS / (2 * (FGA + 0.44 * FTA))"
+      - name: season_effective_fg_pct
+        description: "eFG% = (FGM + 0.5 * 3PM) / FGA"
+      - name: usage_rate
+        description: Per-game USG% averaged across the season
+      - name: pts_per_shot
+        description: PTS / (FGA + 0.44 * FTA)
+      - name: home_avg_points
+      - name: away_avg_points
+      - name: home_away_points_diff
+      - name: l5_avg_points
+      - name: l10_avg_points
+      - name: l10_avg_true_shooting_pct
+      - name: l5_points_vs_season_avg
+      - name: current_form_label
+        description: Hot / Cold / Normal based on L5 vs season-to-date
+      - name: wins
+      - name: losses
+      - name: win_percentage
+      - name: dbt_updated_at
+        tests:
+          - not_null
+    tests:
+      - unique:
+          column_name: "concat(cast(player_id as string), '-', season_id, '-', season_type)"
+
+  - name: mart_player_game_logs
+    description: >
+      Game-level mart for Looker drill-through. Companion to
+      mart_player_season_summary. Each row is one player's
+      single game, with the rolling averages as they stood
+      at the time of that game.
+    columns:
+      - name: player_game_key
+        tests:
+          - unique
+          - not_null
+      - name: player_id
+        tests:
+          - not_null
+      - name: game_id
+        tests:
+          - not_null
+      - name: game_date
+        tests:
+          - not_null
+      - name: season_id
+        tests:
+          - not_null
+      - name: season_type
+      - name: player_name
+      - name: position
+      - name: team_abbreviation
+      - name: game_location
+      - name: is_win
+      - name: minutes_played
+      - name: points
+      - name: true_shooting_pct
+      - name: effective_fg_pct
+      - name: game_score
+      - name: l5_avg_points
+      - name: l10_avg_points
+      - name: season_to_date_avg_points
+      - name: form_at_game_time
+        description: Hot / Cold / Normal at the time of this game
+      - name: dbt_updated_at
+        tests:
+          - not_null
